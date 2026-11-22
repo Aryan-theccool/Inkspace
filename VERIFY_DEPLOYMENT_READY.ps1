@@ -59,5 +59,5 @@ Write-Host "4. Connect: Big-market- repo" -ForegroundColor White
 Write-Host "5. Configure: inkspace-backend" -ForegroundColor White
 Write-Host "6. Deploy!" -ForegroundColor White
 Write-Host ""
-Write-Host "See AUTO_DEPLOY_BACKEND.md for detailed steps." -ForegroundColor Cyan
+Write-Host "See docs/deployment/AUTO_DEPLOY_BACKEND.md for detailed steps." -ForegroundColor Cyan
 Write-Host ""

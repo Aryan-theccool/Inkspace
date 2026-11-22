@@ -18,7 +18,7 @@
 
 <div align="center">
   <a href="https://task-eight-psi-64.vercel.app/">
-    <img src="inkspace-1779525212086.png" alt="Inkspace Demo" width="800" />
+    <img src="docs/images/inkspace-1779525212086.png" alt="Inkspace Demo" width="800" />
   </a>
 </div>
 
