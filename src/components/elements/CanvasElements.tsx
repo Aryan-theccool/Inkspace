@@ -30,6 +30,37 @@ const NOTE_COLORS: Record<string, string> = {
 };
 const NOTE_COLOR_KEYS = Object.keys(NOTE_COLORS);
 
+// ─── Shape label helpers ──────────────────────────────────────
+const LABEL_FONT = 'Inter, system-ui, sans-serif';
+
+// Word-wrap a label to the shape width, shrinking the font until it fits the height
+function layoutLabel(text: string, w: number, h: number, baseSize: number) {
+  for (let size = baseSize; ; size--) {
+    const maxChars = Math.max(1, Math.floor((w - 16) / (size * 0.58)));
+    const lines: string[] = [];
+    for (const raw of text.split(/\n|<br\s*\/?>/i)) {
+      let line = '';
+      for (const word of raw.split(' ')) {
+        const next = line ? `${line} ${word}` : word;
+        if (line && next.length > maxChars) { lines.push(line); line = word; }
+        else line = next;
+      }
+      lines.push(line);
+    }
+    const fits = lines.length * size * 1.3 <= h - 8 && lines.every((l) => l.length <= maxChars);
+    if (fits || size <= 8) return { lines, size };
+  }
+}
+
+// Readable text colour for a hex fill; other fills are near-transparent, so follow the theme
+function labelColor(fill: string): string {
+  const m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(fill);
+  if (!m) return 'var(--text-primary)';
+  const hex = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  return 0.299 * r + 0.587 * g + 0.114 * b < 140 ? '#FFFFFF' : '#1C1917';
+}
+
 // ─── Props ────────────────────────────────────────────────────
 interface ElementProps {
   element: CanvasElement;
@@ -49,12 +80,33 @@ export const StickyNote: React.FC<ElementProps> = ({ element, isSelected, onPoin
 
   const bg = NOTE_COLORS[element.color || 'yellow'] || NOTE_COLORS.yellow;
   const rot = element.rot || 0;
+  const noteW = element.w || 200, noteH = element.h || 200;
+  const noteFontSize = element.fontSize || 18;
+  // Short notes have no room for the drag-handle row, so it floats over the text instead
+  const compact = noteH < 140;
+
+  // Shrink the text until it fits inside the note
+  const fitText = useCallback(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    let size = noteFontSize;
+    body.style.fontSize = `${size}px`;
+    while (size > 9 && body.scrollHeight > body.clientHeight) body.style.fontSize = `${--size}px`;
+  }, [noteFontSize]);
 
   useEffect(() => {
     if (bodyRef.current && bodyRef.current.innerText !== (element.text || '')) {
       bodyRef.current.innerText = element.text || '';
     }
-  }, [element.text]);
+    fitText();
+  }, [element.text, noteW, noteH, fitText]);
+
+  // Text metrics change once the handwriting font arrives
+  useEffect(() => {
+    let alive = true;
+    document.fonts?.ready.then(() => { if (alive) fitText(); });
+    return () => { alive = false; };
+  }, [fitText]);
 
   const handleBlur = useCallback(() => {
     setIsEditing(false);
@@ -72,7 +124,7 @@ export const StickyNote: React.FC<ElementProps> = ({ element, isSelected, onPoin
       className="absolute select-none pointer-events-auto group note-texture"
       style={{
         left: element.x, top: element.y,
-        width: element.w || 200, height: element.h || 200,
+        width: noteW, height: noteH,
         transform: `rotate(${rot}deg)`,
         backgroundColor: bg,
         borderRadius: 12,
@@ -87,11 +139,15 @@ export const StickyNote: React.FC<ElementProps> = ({ element, isSelected, onPoin
       onPointerDown={handlePointerDown}
     >
       {/* Drag handle row */}
-      <div className="h-7 flex items-center gap-1.5 px-2.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 border-b border-dashed border-black/8 cursor-grab active:cursor-grabbing">
-        <svg viewBox="0 0 16 6" className="w-4 h-3 text-black/30" fill="currentColor">
-          <rect width="16" height="1.5" rx="1" /><rect y="4.5" width="16" height="1.5" rx="1" />
-        </svg>
-        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }} className="text-black/35 tracking-widest uppercase">Note</span>
+      <div className={`h-7 flex items-center gap-1.5 px-2.5 opacity-0 group-hover:opacity-100 transition-opacity duration-150 cursor-grab active:cursor-grabbing ${compact ? 'absolute top-0 right-0 z-10' : 'border-b border-dashed border-black/8'}`}>
+        {!compact && (
+          <>
+            <svg viewBox="0 0 16 6" className="w-4 h-3 text-black/30" fill="currentColor">
+              <rect width="16" height="1.5" rx="1" /><rect y="4.5" width="16" height="1.5" rx="1" />
+            </svg>
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10 }} className="text-black/35 tracking-widest uppercase">Note</span>
+          </>
+        )}
         <button
           className="ml-auto w-4.5 h-4.5 rounded-md flex items-center justify-center text-black/40 hover:bg-black/10 transition-colors"
           onClick={(e) => { e.stopPropagation(); deleteSelected(); }}
@@ -107,13 +163,14 @@ export const StickyNote: React.FC<ElementProps> = ({ element, isSelected, onPoin
         suppressContentEditableWarning
         onFocus={() => setIsEditing(true)}
         onBlur={handleBlur}
+        onInput={fitText}
         className="px-3 py-2 focus:outline-none select-text break-words"
         style={{
           fontFamily: 'Caveat, cursive',
-          fontSize: element.fontSize || 18,
+          fontSize: noteFontSize,
           lineHeight: 1.4,
           color: 'rgba(28,25,23,0.85)',
-          height: 'calc(100% - 28px)',
+          height: compact ? '100%' : 'calc(100% - 28px)',
           overflow: 'hidden',
           wordBreak: 'break-word',
           overflowWrap: 'break-word',
@@ -375,7 +432,8 @@ export const TextElement: React.FC<ElementProps> = ({ element, isSelected, onPoi
 interface RoughShapeProps extends ElementProps {}
 
 export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onPointerDown }) => {
-  const svgRef = useRef<SVGSVGElement>(null);
+  // Rough.js draws into its own group so clearing it never removes the React-rendered labels
+  const shapeRef = useRef<SVGGElement>(null);
 
   const strokeColor = element.stroke || 'var(--rough-stroke)';
   const fillColor = element.fill || (element.type === 'frame' ? 'rgba(99,102,241,0.03)' : 'rgba(99,102,241,0.06)');
@@ -411,7 +469,7 @@ export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onP
   }
 
   useEffect(() => {
-    const svg = svgRef.current;
+    const svg = shapeRef.current;
     if (!svg) return;
 
     let rough: any;
@@ -431,10 +489,7 @@ export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onP
       stroke: strokeColor,
       strokeWidth: strokeW,
       fill: fillColor,
-      fillStyle: 'hachure' as const,
-      fillWeight: 0.8,
-      hachureAngle: -41,
-      hachureGap: 5,
+      fillStyle: 'solid' as const,
     };
 
     const pad = 6;
@@ -451,7 +506,6 @@ export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onP
         node = rc.rectangle(pad, pad, bw, bh, {
           ...opts,
           roughness: 0.6,
-          fillStyle: 'solid' as const,
           fill: fillColor.replace(/[\d.]+\)$/, '0.04)'),
           strokeLineDash: [6, 4],
         });
@@ -523,10 +577,12 @@ export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onP
 
   const rot = !isLine ? (element.rot || 0) : 0;
   const svgW = bw + 12, svgH = bh + 12;
+  const label = (element.type === 'rect' || element.type === 'circle') && element.text
+    ? layoutLabel(element.text, bw, bh, element.fontSize || 14)
+    : null;
 
   return (
     <svg
-      ref={svgRef}
       data-id={element.id}
       className="absolute pointer-events-auto overflow-visible rough-shape"
       style={{
@@ -541,19 +597,28 @@ export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onP
       }}
       onPointerDown={onPointerDown}
     >
+      <g ref={shapeRef} transform={isLine ? 'translate(6 6)' : undefined} />
       {element.type === 'frame' && (
-        <foreignObject x={6} y={-28} width={240} height={28} className="overflow-visible">
-          <div
-            style={{
-              display: 'inline-block',
-              fontFamily: "'Caveat', cursive", fontSize: 16, fontWeight: 600,
-              color: element.stroke || 'var(--accent)',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {element.text || 'Frame'}
-          </div>
-        </foreignObject>
+        <text
+          x={6} y={1}
+          fill={element.stroke || 'var(--accent)'}
+          style={{ fontFamily: "'Caveat', cursive", fontSize: 16, fontWeight: 600 }}
+        >
+          {element.text || 'Frame'}
+        </text>
+      )}
+      {label && (
+        <text
+          textAnchor="middle"
+          fill={labelColor(fillColor)}
+          style={{ fontFamily: LABEL_FONT, fontSize: label.size, fontWeight: 600, pointerEvents: 'none' }}
+        >
+          {label.lines.map((line, i) => (
+            <tspan key={i} x={svgW / 2} y={svgH / 2 + (i - (label.lines.length - 1) / 2) * label.size * 1.3} dominantBaseline="central">
+              {line}
+            </tspan>
+          ))}
+        </text>
       )}
     </svg>
   );

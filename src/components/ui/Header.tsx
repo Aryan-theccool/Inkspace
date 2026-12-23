@@ -221,7 +221,10 @@ export const Header: React.FC<HeaderProps> = ({ toast, onOpenHelp, onExport, onS
                 </svg>
               ),
             },
-          ] as const).map(({ id, title, icon }) => (
+          ] as const)
+            // Notes and split views crash on the tiptap collaboration-cursor version mismatch; canvas only until that is aligned
+            .filter(({ id }) => id === 'canvas')
+            .map(({ id, title, icon }) => (
             <button
               key={id}
               onClick={() => setSplitMode(id)}

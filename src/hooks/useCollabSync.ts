@@ -5,7 +5,7 @@ import { useCanvasStore, CanvasElement } from '../store/canvasStore';
 import { useCollabStore } from '../store/collabStore';
 import { getYRoom, getOrInitProvider } from '../lib/yjs';
 
-const USER_NAMES = ['Alex', 'Jordan', 'Sam', 'Taylor', 'Morgan'];
+const LOCAL_USER_NAME = 'Aryan';
 const USER_COLORS = ['#007AFF', '#FF2D55', '#34C759', '#FF9500', '#AF52DE'];
 
 function pickRandom<T>(arr: T[]): T {
@@ -20,7 +20,7 @@ export function useCollabSync(roomId: string) {
   const providerRef = useRef<any>(null);
   const awarenessHandlerRef = useRef<(() => void) | null>(null);
   // Stable local user identity — must not change between renders
-  const localUser = useRef({ name: pickRandom(USER_NAMES), color: pickRandom(USER_COLORS) });
+  const localUser = useRef({ name: LOCAL_USER_NAME, color: pickRandom(USER_COLORS) });
 
   // Wire up Y.Map observer + singleton WebRTC provider
   useEffect(() => {
@@ -62,7 +62,7 @@ export function useCollabSync(roomId: string) {
       const onAwareness = () => {
         const users: any[] = [];
         provider.awareness.getStates().forEach((state: any, clientId: number) => {
-          if (clientId === provider.awareness.clientID) return;
+          if (clientId === doc.clientID) return; // the Liveblocks awareness has no clientID of its own
           if (state.user) users.push({ clientId, ...state.user });
         });
         setRemoteUsers(users);

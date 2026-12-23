@@ -14,10 +14,8 @@ import { StatusBar } from '../../../components/ui/StatusBar';
 import { CanvasMiniMap } from '../../../components/canvas/CanvasMiniMap';
 import { CommandPalette } from '../../../components/ui/CommandPalette';
 import { RemoteCursors } from '../../../components/collab/RemoteCursors';
-import { SimulatedCursors } from '../../../components/collab/SimulatedCursors';
 import { TemplateModal, useTemplateModal } from '../../../components/ui/TemplateModal';
 import { useCollabSync } from '../../../hooks/useCollabSync';
-import { useCollabSimulation } from '../../../hooks/useCollabSimulation';
 import { SplitScreenLayout } from '../../../components/editor/SplitScreenLayout';
 import { useEditorStore } from '../../../store/editorStore';
 import { DiagramPanel } from '../../../components/ui/DiagramPanel';
@@ -162,8 +160,6 @@ export default function BoardIdPage() {
 
   // Real-time collab
   useCollabSync(roomId);
-  // Simulated cursors when alone
-  useCollabSimulation();
 
   const { splitMode } = useEditorStore();
 
@@ -356,8 +352,6 @@ export default function BoardIdPage() {
 
       {/* Remote collab cursors */}
       <RemoteCursors />
-      {/* Simulated cursors (shown when no real remote users connected) */}
-      <SimulatedCursors />
 
       {/* Command palette */}
       <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} toast={addToast} viewportWidth={vpSize.w} viewportHeight={vpSize.h} />
