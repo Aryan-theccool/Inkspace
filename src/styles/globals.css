@@ -146,6 +146,9 @@
   text-rendering: optimizeLegibility;
 }
 
+/* html2canvas measures text baselines with this 1px image; Tailwind's block images shift exported text down */
+img[src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"] { display: inline !important; }
+
 ::selection { background: rgba(124,58,237,0.15); color: inherit; }
 
 button, a { transition: all 0.15s ease; }

@@ -600,6 +600,7 @@ export const RoughShape: React.FC<RoughShapeProps> = ({ element, isSelected, onP
       <g ref={shapeRef} transform={isLine ? 'translate(6 6)' : undefined} />
       {element.type === 'frame' && (
         <text
+          data-frame-title
           x={6} y={1}
           fill={element.stroke || 'var(--accent)'}
           style={{ fontFamily: "'Caveat', cursive", fontSize: 16, fontWeight: 600 }}

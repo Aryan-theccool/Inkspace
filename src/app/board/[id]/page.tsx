@@ -22,6 +22,7 @@ import { DiagramPanel } from '../../../components/ui/DiagramPanel';
 import { ShapesPanel } from '../../../components/ui/ShapesPanel';
 import { IconLibraryPanel } from '../../../components/ui/IconLibraryPanel';
 import { triggerImageUpload } from '../../../utils/imageHelper';
+import { prepareSvgsForExport } from '../../../utils/exportHelper';
 
 interface Toast { id: string; message: string; type: 'info' | 'success' | 'error' | 'warning'; }
 
@@ -250,7 +251,7 @@ export default function BoardIdPage() {
       const ids = ['region-export-overlay', 'left-toolbar', 'inkspace-minimap', 'header-bar', 'status-bar'];
       const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
       els.forEach((el) => { el.style.visibility = 'hidden'; });
-      const canvas = await html2canvas(vpEl, { x: regionBox.x, y: regionBox.y, width: regionBox.w, height: regionBox.h, scale, useCORS: true, logging: false, backgroundColor: fmt === 'jpeg' ? (store.theme === 'dark' ? '#000000' : '#F2F2F7') : null });
+      const canvas = await html2canvas(vpEl, { x: regionBox.x, y: regionBox.y, width: regionBox.w, height: regionBox.h, scale, useCORS: true, logging: false, onclone: prepareSvgsForExport, backgroundColor: fmt === 'jpeg' ? (store.theme === 'dark' ? '#000000' : '#F2F2F7') : null });
       els.forEach((el) => { el.style.visibility = ''; });
       const link = document.createElement('a');
       link.download = `inkspace-${Date.now()}.${fmt}`;
@@ -270,7 +271,7 @@ export default function BoardIdPage() {
       const ids = ['left-toolbar', 'inkspace-minimap', 'header-bar', 'status-bar', 'inkspace-inspector', 'mobile-toolbar'];
       const els = ids.map((id) => document.getElementById(id)).filter(Boolean) as HTMLElement[];
       els.forEach((el) => (el.style.visibility = 'hidden'));
-      const canvas = await html2canvas(vpEl, { scale, useCORS: true, logging: false, backgroundColor: fmt === 'jpeg' ? (store.theme === 'dark' ? '#000000' : '#F2F2F7') : null });
+      const canvas = await html2canvas(vpEl, { scale, useCORS: true, logging: false, onclone: prepareSvgsForExport, backgroundColor: fmt === 'jpeg' ? (store.theme === 'dark' ? '#000000' : '#F2F2F7') : null });
       els.forEach((el) => (el.style.visibility = ''));
       const link = document.createElement('a');
       link.download = `inkspace-board-${Date.now()}.${fmt}`;
